@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dapur Nusantara — Keripik Tempe Bu Sari</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           VARIABEL CSS — Bayangkan ini "gudang warna & ukuran"
+           Kalau mau ganti seluruh warna website, cukup edit di sini
+           ========================================================= */
+        :root {
+            --cream:       #FBF5EE;   /* warna dasar halaman */
+            --brown:       #2A1505;   /* coklat gelap utama */
+            --terracotta:  #C4622D;   /* aksen oranye-coklat */
+            --sage:        #6B7E5A;   /* hijau kalem */
+            --light-brown: #8B5E3C;   /* coklat menengah */
+            --gold:        #D4A853;   /* emas untuk highlight */
+
+            --font-display: 'Playfair Display', serif; /* font judul elegan */
+            --font-body:    'DM Sans', sans-serif;     /* font isi, bersih */
+        }
+
+        /* =========================================================
+           RESET — Hapus style bawaan browser supaya tampilan konsisten
+           ========================================================= */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }  /* scroll antar section jadi mulus */
+
+        body {
+            background-color: var(--cream);
+            color: var(--brown);
+            font-family: var(--font-body);
+            overflow-x: hidden; /* sembunyikan scrollbar horizontal */
+        }
+
+        /* =========================================================
+           LIQUID BLOB — Lingkaran besar yang "tinggal" di background
+           Posisinya dikontrol JavaScript saat user scroll
+           Kayak "hantu" yang selalu ikut tapi nggak ganggu
+           ========================================================= */
+        .liquid-blob {
+            position: fixed;          /* tetap di layar meski di-scroll */
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;       /* bentuk lingkaran */
+            background: radial-gradient(circle at 30% 30%, var(--terracotta), var(--light-brown));
+            opacity: 0.12;            /* transparan supaya tidak terlalu mencolok */
+            pointer-events: none;     /* tidak bisa di-klik (biar tidak ganggu) */
+            transform: translate(-50%, -50%); /* titik acuannya tengah lingkaran */
+            filter: blur(60px);       /* blur = efek glow yang lembut */
+            z-index: 0;
+
+            /* TRANSITION = ini yang bikin gerakannya mulus / liquid!
+               Format: properti | durasi | jenis gerakan
+               cubic-bezier = kurva kecepatan custom (lambat-cepat-lambat) */
+            transition:
+                left   1.8s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                top    1.8s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                width  1.5s ease,
+                height 1.5s ease;
+        }
+
+        /* =========================================================
+           NAVBAR
+           ========================================================= */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            padding: 1.5rem 4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            transition: background 0.4s, box-shadow 0.4s;
+        }
+
+        .nav-logo {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            color: var(--brown);
+            text-decoration: none;
+        }
+
+        .nav-links { display: flex; gap: 2rem; list-style: none; }
+
+        .nav-links a {
+            color: var(--brown);
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+        .nav-links a:hover { opacity: 1; }
+
+        /* =========================================================
+           LAYOUT UMUM
+           ========================================================= */
+        section {
+            position: relative;
+            z-index: 1; /* di atas blob yang z-index: 0 */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 4rem;
+            width: 100%;
+        }
+
+        /* =========================================================
+           HERO SECTION
+           ========================================================= */
+        #hero { padding-top: 8rem; }
+
+        .hero-label {
+            font-size: 0.78rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--terracotta);
+            margin-bottom: 1.5rem;
+            opacity: 0;  /* awalnya tersembunyi, JS yang munculkan */
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(3.5rem, 9vw, 7.5rem); /* clamp = min, ideal, max */
+            line-height: 1.03;
+            color: var(--brown);
+            margin-bottom: 2rem;
+            opacity: 0;
+        }
+
+        .hero-title em { color: var(--terracotta); font-style: italic; }
+
+        .hero-desc {
+            max-width: 480px;
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: var(--light-brown);
+        }
+
+        /* Indikator scroll di bawah hero */
+        .hero-scroll {
+            position: absolute;
+            bottom: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--light-brown);
+            opacity: 0;
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 55px;
+            background: var(--terracotta);
+            transform-origin: top;
+            animation: scrollPulse 2.2s ease-in-out infinite;
+        }
+
+        /* Animasi CSS murni — berulang terus menerus */
+        @keyframes scrollPulse {
+            0%, 100% { transform: scaleY(1);   opacity: 1;   }
+            50%       { transform: scaleY(0.2); opacity: 0.2; }
+        }
+
+        /* =========================================================
+           PRODUK SECTION
+           ========================================================= */
+        #produk {
+            background: var(--brown);
+            color: var(--cream);
+            padding: 9rem 0;
+            min-height: auto;
+        }
+
+        #produk .container {
+            display: grid;
+            grid-template-columns: 1fr 1.1fr;
+            gap: 6rem;
+            align-items: center;
+        }
+
+        .product-image-area {
+            aspect-ratio: 3/4;
+            background: #3D2010;
+            border-radius: 2rem;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dekorasi lingkaran di sudut foto */
+        .product-image-area::before {
+            content: '';
+            position: absolute;
+            width: 280px; height: 280px;
+            border-radius: 50%;
+            background: var(--terracotta);
+            opacity: 0.18;
+            top: -40px; right: -40px;
+        }
+
+        .img-placeholder {
+            font-size: 0.9rem;
+            color: rgba(251,245,238,0.3);
+            text-align: center;
+            line-height: 2;
+        }
+
+        .product-tag {
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 1rem;
+        }
+
+        .product-title {
+            font-family: var(--font-display);
+            font-size: clamp(2.2rem, 4vw, 3.8rem);
+            line-height: 1.15;
+            color: var(--cream);
+            margin-bottom: 1.5rem;
+        }
+
+        .product-desc {
+            font-size: 1rem;
+            line-height: 1.9;
+            color: rgba(251,245,238,0.65);
+            margin-bottom: 2.5rem;
+        }
+
+        .product-highlights { display: flex; gap: 2.5rem; }
+
+        .highlight-item { text-align: center; }
+
+        .highlight-number {
+            font-family: var(--font-display);
+            font-size: 2.8rem;
+            color: var(--gold);
+            display: block;
+            line-height: 1;
+            margin-bottom: 0.3rem;
+        }
+
+        .highlight-label {
+            font-size: 0.7rem;
+            color: rgba(251,245,238,0.45);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* =========================================================
+           NILAI GIZI SECTION
+           ========================================================= */
+        #nilai-gizi { padding: 9rem 0; min-height: auto; }
+
+        #nilai-gizi .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7rem;
+            align-items: start;
+        }
+
+        .section-tag {
+            font-size: 0.72rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--terracotta);
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 3.5vw, 3rem);
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-desc {
+            font-size: 1rem;
+            line-height: 1.9;
+            color: var(--light-brown);
+            margin-bottom: 1.2rem;
+        }
+
+        /* Kartu nilai gizi */
+        .nutrition-card {
+            background: var(--brown);
+            color: var(--cream);
+            border-radius: 1.5rem;
+            padding: 2rem 2.2rem;
+            position: sticky;
+            top: 8rem; /* tetap kelihatan saat scroll section ini */
+        }
+
+        .nutrition-heading {
+            font-size: 0.65rem;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--gold);
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(251,245,238,0.1);
+        }
+
+        .nutrition-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 0.65rem 0;
+            border-bottom: 1px solid rgba(251,245,238,0.07);
+            font-size: 0.9rem;
+            gap: 1rem;
+        }
+        .nutrition-row:last-child { border-bottom: none; }
+
+        .nutrition-label { flex: 1; }
+
+        .nutrition-bar {
+            height: 2px;
+            background: rgba(251,245,238,0.1);
+            border-radius: 2px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .nutrition-fill {
+            height: 100%;
+            background: var(--terracotta);
+            border-radius: 2px;
+        }
+
+        .nutrition-value {
+            color: var(--gold);
+            font-family: var(--font-display);
+            font-size: 1rem;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           LATAR BELAKANG SECTION
+           ========================================================= */
+        #latar-belakang {
+            background: #F5EDE1;
+            padding: 9rem 0;
+            min-height: auto;
+        }
+
+        .story-grid {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 5rem;
+            align-items: start;
+        }
+
+        .story-year {
+            font-family: var(--font-display);
+            font-size: 7rem;
+            color: var(--terracotta);
+            opacity: 0.25;
+            line-height: 1;
+            position: sticky;
+            top: 8rem;
+        }
+
+        .story-content h2 {
+            font-family: var(--font-display);
+            font-size: clamp(1.8rem, 3vw, 2.6rem);
+            line-height: 1.25;
+            margin-bottom: 1.5rem;
+        }
+
+        .story-content p {
+            font-size: 1.02rem;
+            line-height: 1.95;
+            color: var(--light-brown);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Kutipan menonjol di tengah cerita */
+        .pull-quote {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            font-style: italic;
+            color: var(--terracotta);
+            border-left: 3px solid var(--terracotta);
+            padding-left: 1.5rem;
+            margin: 2rem 0;
+            line-height: 1.65;
+        }
+
+        /* =========================================================
+           CERITA PENJUAL SECTION
+           ========================================================= */
+        #cerita-penjual {
+            background: var(--brown);
+            padding: 9rem 0;
+            color: var(--cream);
+            min-height: auto;
+        }
+
+        .seller-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 7rem;
+            align-items: center;
+        }
+
+        .seller-photo {
+            aspect-ratio: 1;
+            background: #3D2010;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .seller-photo::after {
+            content: '';
+            position: absolute; inset: 0;
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            opacity: 0.3;
+        }
+
+        .seller-name {
+            font-family: var(--font-display);
+            font-size: 0.95rem;
+            font-style: italic;
+            color: var(--gold);
+            margin-bottom: 1.2rem;
+        }
+
+        .seller-quote {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+            line-height: 1.4;
+            margin-bottom: 2rem;
+        }
+
+        .seller-motivation {
+            font-size: 1rem;
+            line-height: 1.9;
+            color: rgba(251,245,238,0.65);
+            margin-bottom: 1.2rem;
+        }
+
+        /* =========================================================
+           CTA SECTION
+           ========================================================= */
+        #cta { padding: 9rem 0; min-height: auto; text-align: center; }
+
+        #cta .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .cta-title {
+            font-family: var(--font-display);
+            font-size: clamp(2.8rem, 7vw, 5.5rem);
+            line-height: 1.08;
+            margin-bottom: 2.5rem;
+            max-width: 720px;
+        }
+
+        .cta-title em { color: var(--terracotta); font-style: italic; }
+
+        .cta-buttons { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+
+        .btn-primary {
+            background: var(--brown); color: var(--cream);
+            padding: 1rem 2.5rem;
+            border: none; border-radius: 50px;
+            font-family: var(--font-body); font-size: 0.9rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: transform 0.3s, background 0.3s;
+            text-decoration: none; display: inline-block;
+        }
+        .btn-primary:hover { background: var(--terracotta); transform: translateY(-3px); }
+
+        .btn-outline {
+            background: transparent; color: var(--brown);
+            padding: 1rem 2.5rem;
+            border: 1.5px solid var(--brown); border-radius: 50px;
+            font-family: var(--font-body); font-size: 0.9rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: transform 0.3s, background 0.3s, color 0.3s;
+            text-decoration: none; display: inline-block;
+        }
+        .btn-outline:hover { background: var(--brown); color: var(--cream); transform: translateY(-3px); }
+
+        /* =========================================================
+           FOOTER
+           ========================================================= */
+        footer {
+            background: var(--brown);
+            color: rgba(251,245,238,0.35);
+            text-align: center;
+            padding: 2rem;
+            font-size: 0.78rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* =========================================================
+           KELAS ANIMASI REVEAL
+           Elemen dengan kelas ini awalnya tidak terlihat
+           JavaScript akan tambahkan kelas "visible" saat elemen masuk layar
+           ========================================================= */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.85s ease, transform 0.85s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Delay supaya elemen tidak muncul bersamaan (efek bertahap) */
+        .d1 { transition-delay: 0.1s; }
+        .d2 { transition-delay: 0.2s; }
+        .d3 { transition-delay: 0.35s; }
+        .d4 { transition-delay: 0.5s; }
+    </style>
+</head>
+<body>
+
+    <!-- BLOB LIQUID — Lingkaran "hidup" yang berpindah antar section -->
+    <div class="liquid-blob" id="liquidBlob"></div>
+
+    <!-- ===========================
+         NAVBAR
+         =========================== -->
+    <nav id="navbar">
+        <a href="#hero" class="nav-logo">Dapur Nusantara</a>
+        <ul class="nav-links">
+            <li><a href="#produk">Produk</a></li>
+            <li><a href="#nilai-gizi">Nilai Gizi</a></li>
+            <li><a href="#latar-belakang">Cerita</a></li>
+            <li><a href="#cta">Hubungi Kami</a></li>
+        </ul>
+    </nav>
+
+    <!-- ===========================
+         HERO SECTION
+         =========================== -->
+    <section id="hero">
+        <div class="container">
+            <p class="hero-label" id="heroLabel">Produk Lokal · Dibuat dengan Cinta</p>
+            <h1 class="hero-title" id="heroTitle">
+                Keripik Tempe<br>
+                <em>Bu Sari</em>
+            </h1>
+            <p class="hero-desc reveal d2">
+                Camilan sehat warisan leluhur yang dibuat secara tradisional
+                dari tempe pilihan, tanpa pengawet, langsung dari dapur keluarga
+                kami ke meja makan Anda.
+            </p>
+        </div>
+        <div class="hero-scroll" id="heroScroll">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         PRODUK SECTION
+         =========================== -->
+    <section id="produk">
+        <div class="container">
+            <div class="product-image-area reveal">
+                <div class="img-placeholder">
+                    🖼 Foto Produk<br>
+                    <small style="opacity:0.6">ganti dengan foto asli</small>
+                </div>
+            </div>
+            <div>
+                <p class="product-tag reveal">Produk Unggulan</p>
+                <h2 class="product-title reveal d1">Keripik Tempe<br>Original Renyah</h2>
+                <p class="product-desc reveal d2">
+                    Dibuat dari kedelai lokal pilihan yang difermentasi sempurna
+                    selama 36 jam. Digoreng dengan minyak kelapa murni tanpa
+                    campuran bahan kimia. Tersedia dalam 3 varian rasa: Original,
+                    Pedas, dan Balado.
+                </p>
+                <div class="product-highlights reveal d3">
+                    <div class="highlight-item">
+                        <span class="highlight-number">3</span>
+                        <span class="highlight-label">Varian Rasa</span>
+                    </div>
+                    <div class="highlight-item">
+                        <span class="highlight-number">0</span>
+                        <span class="highlight-label">Pengawet</span>
+                    </div>
+                    <div class="highlight-item">
+                        <span class="highlight-number">15+</span>
+                        <span class="highlight-label">Tahun Resep</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         NILAI GIZI SECTION
+         =========================== -->
+    <section id="nilai-gizi">
+        <div class="container">
+            <div>
+                <p class="section-tag reveal">Kandungan Gizi</p>
+                <h2 class="section-title reveal d1">Lezat Sekaligus<br>Menyehatkan</h2>
+                <p class="section-desc reveal d2">
+                    Tempe adalah sumber protein nabati terbaik yang dimiliki Indonesia.
+                    Proses fermentasinya menghasilkan probiotik alami yang baik untuk pencernaan.
+                </p>
+                <p class="section-desc reveal d3">
+                    Setiap 100 gram Keripik Tempe Bu Sari mengandung protein lebih tinggi
+                    dari camilan kebanyakan, dengan lemak yang jauh lebih rendah karena
+                    proses penggorengan yang terkontrol.
+                </p>
+            </div>
+
+            <!-- Kartu info gizi -->
+            <div class="nutrition-card reveal d2">
+                <p class="nutrition-heading">Informasi Nilai Gizi · Per 100g</p>
+
+                <div class="nutrition-row">
+                    <span class="nutrition-label">Kalori</span>
+                    <span class="nutrition-value">420 kkal</span>
+                </div>
+                <div class="nutrition-row">
+                    <div class="nutrition-label">
+                        Protein
+                        <div class="nutrition-bar"><div class="nutrition-fill" style="width:75%"></div></div>
+                    </div>
+                    <span class="nutrition-value">22g</span>
+                </div>
+                <div class="nutrition-row">
+                    <div class="nutrition-label">
+                        Karbohidrat
+                        <div class="nutrition-bar"><div class="nutrition-fill" style="width:45%"></div></div>
+                    </div>
+                    <span class="nutrition-value">30g</span>
+                </div>
+                <div class="nutrition-row">
+                    <div class="nutrition-label">
+                        Lemak Baik
+                        <div class="nutrition-bar"><div class="nutrition-fill" style="width:35%"></div></div>
+                    </div>
+                    <span class="nutrition-value">18g</span>
+                </div>
+                <div class="nutrition-row">
+                    <span class="nutrition-label">Serat</span>
+                    <span class="nutrition-value">5.4g</span>
+                </div>
+                <div class="nutrition-row">
+                    <span class="nutrition-label">Kalsium</span>
+                    <span class="nutrition-value">180mg</span>
+                </div>
+                <div class="nutrition-row">
+                    <span class="nutrition-label">Zat Besi</span>
+                    <span class="nutrition-value">4.0mg</span>
+                </div>
+                <div class="nutrition-row">
+                    <span class="nutrition-label">Vitamin B12</span>
+                    <span class="nutrition-value">0.08µg</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         LATAR BELAKANG SECTION
+         =========================== -->
+    <section id="latar-belakang">
+        <div class="container">
+            <div class="story-grid">
+                <div class="story-year reveal">2008</div>
+                <div class="story-content">
+                    <p class="section-tag reveal">Latar Belakang</p>
+                    <h2 class="reveal d1">Dari Dapur Kecil<br>di Yogyakarta</h2>
+                    <p class="reveal d2">
+                        Semua bermula dari dapur kecil berukuran 3×3 meter di sebuah gang sempit
+                        di Kotagede, Yogyakarta. Bu Sari, seorang ibu rumah tangga dengan tiga anak,
+                        mulai membuat keripik tempe menggunakan resep turun-temurun dari ibunya.
+                    </p>
+                    <blockquote class="pull-quote reveal d3">
+                        "Resep ini sudah ada sejak nenek saya masih muda.
+                        Saya hanya ingin menjaga agar tidak hilang."
+                    </blockquote>
+                    <p class="reveal d2">
+                        Awalnya hanya dijual ke tetangga dan pasar mingguan. Respons yang luar biasa
+                        membuat Bu Sari perlahan memperluas produksinya, sambil tetap mempertahankan
+                        cara tradisional yang membuatnya unik.
+                    </p>
+                    <p class="reveal d3">
+                        Kini, 15 tahun kemudian, Keripik Tempe Bu Sari telah menjangkau pelanggan
+                        di seluruh Indonesia — namun setiap kemasannya masih dibuat dengan tangan
+                        yang sama, dengan cinta yang sama.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         CERITA PENJUAL SECTION
+         =========================== -->
+    <section id="cerita-penjual">
+        <div class="container">
+            <div class="seller-grid">
+                <div class="seller-photo reveal">
+                    <div class="img-placeholder">
+                        🖼 Foto Bu Sari<br>
+                        <small style="opacity:0.5">ganti dengan foto asli</small>
+                    </div>
+                </div>
+                <div>
+                    <p class="seller-name reveal">Bu Sari Rahayu · Pendiri</p>
+                    <blockquote class="seller-quote reveal d1">
+                        "Saya tidak hanya menjual camilan. Saya menjual warisan,
+                        gizi, dan harapan untuk keluarga yang lebih sehat."
+                    </blockquote>
+                    <p class="seller-motivation reveal d2">
+                        Motivasi terbesar Bu Sari adalah melihat anak-anak Indonesia tumbuh dengan
+                        camilan yang benar-benar menyehatkan, bukan sekadar mengenyangkan.
+                        Tempe, menurut beliau, adalah "superfood" lokal yang sudah lama dilupakan
+                        oleh generasi muda.
+                    </p>
+                    <p class="seller-motivation reveal d3">
+                        Dengan setiap penjualan, Bu Sari juga mendukung 2 kelompok tani kedelai
+                        lokal di Magelang — memastikan rantai produksi tetap di tangan petani
+                        Indonesia, bukan impor.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         CTA SECTION
+         =========================== -->
+    <section id="cta">
+        <div class="container">
+            <h2 class="cta-title reveal">
+                Siap merasakan<br>
+                <em>kelezatan aslinya?</em>
+            </h2>
+            <div class="cta-buttons reveal d2">
+                <a href="https://wa.me/6281234567890" class="btn-primary">Pesan via WhatsApp</a>
+                <a href="#produk" class="btn-outline">Lihat Produk Lainnya</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===========================
+         FOOTER
+         =========================== -->
+    <footer>
+        <p>© 2024 Dapur Nusantara · Keripik Tempe Bu Sari · Yogyakarta, Indonesia</p>
+    </footer>
+
+
+    <script>
+    // ============================================================
+    // JAVASCRIPT — Otak dari semua animasi di halaman ini
+    // ============================================================
+
+
+    // ===== 1. LIQUID BLOB =====
+    // Blob = lingkaran besar di background yang berpindah antar section
+    // Perpindahannya alus karena kita pakai CSS transition (lihat di CSS di atas)
+
+    // Ambil elemen HTML yang punya id="liquidBlob"
+    const blob = document.getElementById('liquidBlob');
+
+    // Ini daftar "rumah" (koordinat) untuk setiap section
+    // x = posisi horizontal (% dari lebar layar, 0=kiri, 100=kanan)
+    // y = posisi vertikal   (% dari tinggi layar, 0=atas, 100=bawah)
+    // size = ukuran diameter blob dalam pixel
+    const blobHomes = {
+        'hero':           { x: 72,  y: 28,  size: 500 },
+        'produk':         { x: 18,  y: 60,  size: 620 },
+        'nilai-gizi':     { x: 80,  y: 50,  size: 460 },
+        'latar-belakang': { x: 28,  y: 42,  size: 560 },
+        'cerita-penjual': { x: 74,  y: 55,  size: 510 },
+        'cta':            { x: 50,  y: 50,  size: 720 },
+    };
+
+    // Fungsi ini berjalan setiap kali user scroll
+    // Tugasnya: cek section yang sedang kelihatan, lalu pindahkan blob ke sana
+    function moveBlobToCurrentSection() {
+        // Ambil semua elemen <section> di halaman
+        const allSections = document.querySelectorAll('section');
+
+        // Tinggi layar dalam pixel (misal: 900px untuk laptop standar)
+        const screenHeight = window.innerHeight;
+
+        // forEach = "lakukan ini untuk setiap section, satu per satu"
+        allSections.forEach(function(section) {
+
+            // getBoundingClientRect() = "di mana posisi elemen ini di layar sekarang?"
+            // rect.top  = jarak dari atas layar ke atas elemen
+            // rect.bottom = jarak dari atas layar ke bawah elemen
+            const rect = section.getBoundingClientRect();
+
+            // Kondisi: section ini sedang di tengah layar?
+            // Yaitu: bagian atasnya sudah melewati setengah layar
+            //        DAN bagian bawahnya belum hilang
+            const isInView = rect.top < screenHeight * 0.5
+                          && rect.bottom > screenHeight * 0.5;
+
+            if (isInView) {
+                // Ambil nama section dari atribut id (misalnya "hero", "produk", dll)
+                const name = section.id;
+
+                // Cari koordinat yang sudah kita siapkan di blobHomes
+                const home = blobHomes[name];
+
+                if (home) {
+                    // Pindahkan blob! CSS transition yang bikin gerakannya liquid
+                    blob.style.left   = home.x + '%';
+                    blob.style.top    = home.y + '%';
+                    blob.style.width  = home.size + 'px';
+                    blob.style.height = home.size + 'px';
+                }
+            }
+        });
+    }
+
+    // Pasang "pendengar" scroll — tiap user scroll, fungsi di atas dipanggil
+    window.addEventListener('scroll', moveBlobToCurrentSection);
+
+    // Panggil sekali langsung supaya posisi awal sudah benar
+    moveBlobToCurrentSection();
+
+
+    // ===== 2. REVEAL ANIMATION =====
+    // Elemen muncul dengan smooth saat masuk ke layar saat scroll
+    // IntersectionObserver = alat bawaan browser untuk "memata-matai" elemen
+
+    const revealObserver = new IntersectionObserver(
+        // Fungsi callback ini dipanggil tiap ada elemen yang statusnya berubah
+        // entries = array berisi elemen-elemen yang perubahan statusnya
+        function(entries) {
+            entries.forEach(function(entry) {
+                // entry.isIntersecting = true kalau elemen sudah masuk ke area layar
+                if (entry.isIntersecting) {
+                    // Tambah kelas "visible" → CSS langsung animasikan (opacity 0 → 1)
+                    entry.target.classList.add('visible');
+
+                    // Setelah muncul, berhenti memantau elemen ini (hemat memori)
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        },
+        {
+            // threshold: 0.12 = elemen dianggap "masuk" kalau 12% sudah kelihatan
+            threshold: 0.12
+        }
+    );
+
+    // Daftarkan semua elemen ber-kelas "reveal" untuk dipantau
+    document.querySelectorAll('.reveal').forEach(function(el) {
+        revealObserver.observe(el);
+    });
+
+
+    // ===== 3. HERO ENTRANCE ANIMATION =====
+    // Animasi teks judul saat halaman pertama kali dibuka
+    // Pakai setTimeout supaya ada efek "cinematic opening"
+
+    const heroLabel  = document.getElementById('heroLabel');
+    const heroTitle  = document.getElementById('heroTitle');
+    const heroScroll = document.getElementById('heroScroll');
+
+    // Set posisi awal (sedikit ke bawah, tidak terlihat)
+    heroLabel.style.transform = 'translateY(18px)';
+    heroTitle.style.transform = 'translateY(30px)';
+
+    // Fungsi helper: buat elemen muncul dengan smooth setelah delay ms
+    function fadeIn(element, delayMs) {
+        setTimeout(function() {
+            element.style.transition = 'opacity 1.1s ease, transform 1.1s ease';
+            element.style.opacity    = '1';
+            element.style.transform  = 'translateY(0)';
+        }, delayMs);
+    }
+
+    // Munculkan satu per satu dengan jeda waktu
+    fadeIn(heroLabel,  350);   // 0.35 detik setelah halaman terbuka
+    fadeIn(heroTitle,  650);   // 0.65 detik
+    fadeIn(heroScroll, 1600);  // 1.6 detik (paling terakhir)
+
+
+    // ===== 4. NAVBAR BEHAVIOR =====
+    // Navbar dapat background saat user mulai scroll, bersih saat di atas
+
+    const navbar = document.getElementById('navbar');
+
+    window.addEventListener('scroll', function() {
+        // window.scrollY = berapa pixel sudah di-scroll dari posisi paling atas
+        if (window.scrollY > 60) {
+            navbar.style.background    = 'rgba(251, 245, 238, 0.88)';
+            navbar.style.backdropFilter = 'blur(12px)';           /* efek kaca */
+            navbar.style.boxShadow     = '0 1px 0 rgba(42,21,5,0.08)';
+        } else {
+            navbar.style.background    = 'transparent';
+            navbar.style.backdropFilter = 'none';
+            navbar.style.boxShadow     = 'none';
+        }
+    });
+
+    </script>
+</body>
+</html>
